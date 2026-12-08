@@ -1,7 +1,7 @@
 package org.example.currencyparser.model;
 
-import java.math.BigDecimal;;
-import java.time.Instant;;
+import java.math.BigDecimal;
+import java.time.Instant;
 
 public record CryptoQuote(
         long coinId,
