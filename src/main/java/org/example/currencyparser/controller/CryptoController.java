@@ -32,4 +32,14 @@ public class CryptoController {
         return ResponseEntity.of(
                 cryptoService.getLatestQuote(symbol));
     }
+
+    @GetMapping("/latest")
+    public List<CryptoQuote> getLatestQuotes() {
+        return cryptoService.getLatestQuotes();
+    }
+
+    @GetMapping("/latest/parallel")
+    public List<CryptoQuote> getLatestQuotesParallel() {
+        return cryptoService.getLatestQuotesParallel();
+    }
 }

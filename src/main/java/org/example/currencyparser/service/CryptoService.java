@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class CryptoService {
@@ -34,5 +36,93 @@ public class CryptoService {
                 .filter(asset -> asset.symbol().equalsIgnoreCase(symbol))
                 .findFirst()
                 .map(coinMarketCapClient::fetchQuote);
+    }
+
+    public List<CryptoQuote> getLatestQuotes() {
+        return supportedAssets.stream()
+                .map(coinMarketCapClient::fetchQuote)
+                .toList();
+    }
+
+    /**
+     * A helper method that creates a task for a worker thread.
+     * Implementation of Runnable.run()
+     *
+     * @param assets:  list of cryptos which a specific worker thread is responsible
+     *                 for
+     * @param results: shared collection for successfully received quotes
+     * @param errors:  shared collection of errors
+     * @return Runnnable. Doesn't execute HTTP-requests.
+     */
+    private Runnable createWorker(
+            List<CryptoAsset> assets,
+            Map<String, CryptoQuote> results,
+            Map<String, RuntimeException> errors) {
+        return () -> {
+            for (CryptoAsset asset : assets) {
+
+                if (Thread.currentThread().isInterrupted())
+                    return;
+
+                try {
+                    System.out.printf(
+                            "[%s] Fetching %s%n",
+                            Thread.currentThread().getName(),
+                            asset.symbol());
+
+                    CryptoQuote quote = coinMarketCapClient.fetchQuote(asset);
+
+                    results.put(asset.symbol(), quote);
+
+                } catch (RuntimeException e) {
+                    errors.put(asset.symbol(), e);
+                }
+            }
+        };
+    }
+
+    public List<CryptoQuote> getLatestQuotesParallel() {
+
+        Map<String, CryptoQuote> results = new ConcurrentHashMap<>();
+        Map<String, RuntimeException> errors = new ConcurrentHashMap<>();
+
+        int middle = (supportedAssets.size() + 1) / 2;
+
+        Thread worker1 = new Thread(
+                createWorker(supportedAssets.subList(0, middle), results, errors),
+                "crypto-worker-1");
+
+        Thread worker2 = new Thread(
+                createWorker(supportedAssets.subList(middle, supportedAssets.size()), results, errors),
+                "crypto-worker-2");
+
+        worker1.start();
+        worker2.start();
+
+        try {
+            worker1.join();
+            worker2.join();
+        } catch (InterruptedException e) {
+            worker1.interrupt();
+            worker2.interrupt();
+
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException("Collection interrupted", e);
+        }
+
+        if (!errors.isEmpty()) {
+            throw new IllegalStateException(
+                    "Failed to fetch: " + errors.keySet(),
+                    errors.values().iterator().next());
+        }
+
+        if (results.size() != supportedAssets.size()) {
+            throw new IllegalStateException("Incomplete collection");
+        }
+
+        return supportedAssets.stream()
+                .map(asset -> results.get(asset.symbol()))
+                .toList();
     }
 }
