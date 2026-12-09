@@ -5,11 +5,17 @@ import org.example.currencyparser.model.CryptoQuote;
 import org.example.currencyparser.client.CoinMarketCapClient;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.ArrayList;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.ExecutionException;
 
 @Service
 public class CryptoService {
@@ -21,15 +27,20 @@ public class CryptoService {
             new CryptoAsset("BNB", "BNB", "bnb"),
             new CryptoAsset("XRP", "XRP", "xrp"));
 
+    private final ExecutorService executor;
+
+    public CryptoService(
+            CoinMarketCapClient coinMarketCapClient,
+            @Qualifier("cryptoExecutor") ExecutorService executor) {
+        this.coinMarketCapClient = coinMarketCapClient;
+        this.executor = executor;
+    }
+
     public List<CryptoAsset> getSupportedAssets() {
         return supportedAssets;
     }
 
     private final CoinMarketCapClient coinMarketCapClient;
-
-    public CryptoService(CoinMarketCapClient coinMarketCapClient) {
-        this.coinMarketCapClient = coinMarketCapClient;
-    }
 
     public Optional<CryptoQuote> getLatestQuote(String symbol) {
         return supportedAssets.stream()
@@ -124,5 +135,55 @@ public class CryptoService {
         return supportedAssets.stream()
                 .map(asset -> results.get(asset.symbol()))
                 .toList();
+    }
+
+    public List<CryptoQuote> getLatestQuotesExecutor() {
+
+        List<Future<CryptoQuote>> futures = new ArrayList<>();
+        boolean completed = false;
+
+        try {
+            // Отправляем все задачи
+            for (CryptoAsset asset : supportedAssets) {
+
+                Future<CryptoQuote> future = executor.submit(() -> {
+                    System.out.printf(
+                            "[%s] Fetching %s%n",
+                            Thread.currentThread().getName(),
+                            asset.symbol());
+
+                    return coinMarketCapClient.fetchQuote(asset);
+                });
+
+                futures.add(future);
+            }
+
+            List<CryptoQuote> results = new ArrayList<>();
+
+            // Собираем результаты
+            for (Future<CryptoQuote> future : futures) {
+                results.add(future.get());
+            }
+
+            completed = true;
+
+            return results;
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException("Collection interrupted", e);
+
+        } catch (ExecutionException e) {
+
+            throw new IllegalStateException("Failed to fetch crypto quote", e.getCause());
+
+            // Отменяем незавершненные задачи при ошибке
+        } finally {
+
+            if (!completed) {
+                futures.forEach(future -> future.cancel(true));
+            }
+        }
     }
 }

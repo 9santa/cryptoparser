@@ -7,10 +7,13 @@ import org.example.currencyparser.service.CryptoService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
 
 @RestController
 @RequestMapping("/api/crypto")
@@ -41,5 +44,18 @@ public class CryptoController {
     @GetMapping("/latest/parallel")
     public List<CryptoQuote> getLatestQuotesParallel() {
         return cryptoService.getLatestQuotesParallel();
+    }
+
+    @GetMapping("/latest/executor")
+    public List<CryptoQuote> getLatestQuotesExecutor() {
+
+        try {
+            return cryptoService.getLatestQuotesExecutor();
+
+        } catch (RejectedExecutionException e) {
+
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Crypto executor is overloaded", e);
+        }
     }
 }
