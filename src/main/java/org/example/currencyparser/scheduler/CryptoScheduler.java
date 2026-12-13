@@ -1,6 +1,6 @@
-package org.example.cryptoparser.scheduler;
+package org.example.currencyparser.scheduler;
 
-import org.example.cryptoparser.service.CryptoService;
+import org.example.currencyparser.service.CryptoService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

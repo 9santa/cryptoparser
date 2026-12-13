@@ -48,7 +48,7 @@ public class CryptoService {
         this.coinMarketCapClient = coinMarketCapClient;
         this.executor = executor;
         this.quoteFileWriter = quoteFileWriter;
-        this.quoteRepository = quoteRepository
+        this.quoteRepository = quoteRepository;
     }
 
     public List<CryptoAsset> getSupportedAssets() {

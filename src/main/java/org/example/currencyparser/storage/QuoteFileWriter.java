@@ -18,7 +18,7 @@ import java.util.concurrent.*;
 @Component
 public class QuoteFileWriter {
 
-    private final Path filePath = Path.of("data", "quotes.tsv")
+    private final Path filePath = Path.of("data", "quotes.tsv");
 
     private final BlockingQueue<FutureTask<Void>> queue = new ArrayBlockingQueue<>(100);
 
@@ -111,7 +111,7 @@ public class QuoteFileWriter {
             filePath,
             content,
             StandardOpenOption.CREATE,
-            StandardOpenOption.APPEND,
+            StandardOpenOption.APPEND
         );
 
         System.out.printf(
