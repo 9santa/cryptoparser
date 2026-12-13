@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
@@ -56,6 +57,18 @@ public class CryptoController {
 
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Crypto executor is overloaded", e);
+        }
+    }
+
+    @PostMapping("/collect")
+    public List<CryptoQuote> collect() {
+        try {
+            return cryptoService.collectToFile();
+        } catch (RejectedExecutionException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Service is busy or shutting down",
+                    e);
         }
     }
 }

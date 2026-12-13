@@ -8,7 +8,7 @@ public record CryptoQuote(
         String name,
         String symbol,
         String currency,
-        BigDecimal prcice,
+        BigDecimal price,
         BigDecimal percentChange24h,
         BigDecimal marketCap,
         BigDecimal volume24h,

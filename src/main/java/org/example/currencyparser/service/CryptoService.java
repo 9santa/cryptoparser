@@ -3,6 +3,7 @@ package org.example.currencyparser.service;
 import org.example.currencyparser.model.CryptoAsset;
 import org.example.currencyparser.model.CryptoQuote;
 import org.example.currencyparser.client.CoinMarketCapClient;
+import org.example.currencyparser.storage.QuoteFileWriter;
 
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -29,11 +30,15 @@ public class CryptoService {
 
     private final ExecutorService executor;
 
+    private final QuoteFileWriter quoteFileWriter;
+
     public CryptoService(
             CoinMarketCapClient coinMarketCapClient,
-            @Qualifier("cryptoExecutor") ExecutorService executor) {
+            @Qualifier("cryptoExecutor") ExecutorService executor,
+            QuoteFileWriter quoteFileWriter) {
         this.coinMarketCapClient = coinMarketCapClient;
         this.executor = executor;
+        this.quoteFileWriter = quoteFileWriter;
     }
 
     public List<CryptoAsset> getSupportedAssets() {
@@ -185,5 +190,13 @@ public class CryptoService {
                 futures.forEach(future -> future.cancel(true));
             }
         }
+    }
+
+    public List<CryptoQuote> collectToFile() {
+        List<CryptoQuote> quotes = getLatestQuotesExecutor();
+
+        quoteFileWriter.saveAll(quotes);
+
+        return quotes;
     }
 }
