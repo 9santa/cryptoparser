@@ -4,10 +4,12 @@ import org.example.currencyparser.model.CryptoAsset;
 import org.example.currencyparser.model.CryptoQuote;
 import org.example.currencyparser.client.CoinMarketCapClient;
 import org.example.currencyparser.storage.QuoteFileWriter;
+import org.example.currencyparser.repository.QuoteRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
@@ -22,6 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class CryptoService {
+
+    private final QuoteRepository quoteRepository;
 
     private final AtomicBoolean collecting = new AtomicBoolean(false);
 
@@ -39,10 +43,12 @@ public class CryptoService {
     public CryptoService(
             CoinMarketCapClient coinMarketCapClient,
             @Qualifier("cryptoExecutor") ExecutorService executor,
-            QuoteFileWriter quoteFileWriter) {
+            QuoteFileWriter quoteFileWriter,
+            QuoteRepository quoteRepository) {
         this.coinMarketCapClient = coinMarketCapClient;
         this.executor = executor;
         this.quoteFileWriter = quoteFileWriter;
+        this.quoteRepository = quoteRepository
     }
 
     public List<CryptoAsset> getSupportedAssets() {
@@ -205,7 +211,10 @@ public class CryptoService {
         try {
             List<CryptoQuote> quotes = getLatestQuotesExecutor();
 
-            quoteFileWriter.saveAll(quotes);
+            Instant collectedAt = Instant.now();
+
+            quoteRepository.saveAll(quotes, collectedAt);
+            quoteFileWriter.saveAll(quotes, collectedAt);
 
             return quotes;
         } finally {

@@ -51,9 +51,8 @@ public class QuoteFileWriter {
         }
     }
 
-    public void saveAll(List<CryptoQuote> quotes) {
+    public void saveAll(List<CryptoQuote> quotes, Instant collectedAt) {
         List<CryptoQuote> snapshot = List.copyOf(quotes);
-        Instant collectedAt = Instant.now();
 
         FutureTask<Void> task = new FutureTask<>(() -> {
             writeToFile(snapshot, collectedAt);
