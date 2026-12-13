@@ -21,6 +21,7 @@ public class QuoteRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    // Вся партия котировок сохраняется в одной транзакции
     @Transactional
     public void saveAll(
             List<CryptoQuote> quotes,
@@ -42,6 +43,7 @@ public class QuoteRepository {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
+        // Для столбцов с часовым поясом привод время относительно UTC
         List<Object[]> rows = quotes.stream()
                 .map(quote -> new Object[] {
                         quote.coinId(),

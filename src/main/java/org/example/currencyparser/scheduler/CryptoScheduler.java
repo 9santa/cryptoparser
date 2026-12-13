@@ -21,6 +21,7 @@ public class CryptoScheduler {
         this.cryptoService = cryptoService;
     }
 
+    // Интервал отсчитывается от завершения предыдующего запуска
     @Scheduled(fixedDelayString = "${crypto.scheduler.delay:300000}", initialDelayString = "${crypto.scheduler.initial-delay:30000}")
     public void collectQuotes() {
         log.info("Scheduled collection started");

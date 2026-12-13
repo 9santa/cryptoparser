@@ -22,6 +22,7 @@ public class CoinMarketCapClient {
 
     public CryptoQuote fetchQuote(CryptoAsset asset) {
 
+        // Запрос выполняется синхронно и ждет ответа не больше 10 секунд
         CmcResponse response = webClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/public-api/v3/cryptocurrency/quotes/latest")
@@ -36,6 +37,7 @@ public class CoinMarketCapClient {
             throw new IllegalStateException("Empty CoinMarketCap reposponse");
         }
 
+        // CoinMarketCap передает собственный код ошибки в теле ответа
         if (response.status() == null || !"0".equals(response.status().errorCode())) {
             throw new IllegalStateException("CoinMarketCap API error");
         }

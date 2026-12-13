@@ -112,6 +112,7 @@ public class CryptoService {
         Map<String, CryptoQuote> results = new ConcurrentHashMap<>();
         Map<String, RuntimeException> errors = new ConcurrentHashMap<>();
 
+        // При нечетном кол-ве валют первый поток берет на одну больше
         int middle = (supportedAssets.size() + 1) / 2;
 
         Thread worker1 = new Thread(
@@ -147,6 +148,7 @@ public class CryptoService {
             throw new IllegalStateException("Incomplete collection");
         }
 
+        // Восстанавливаем порядок валют из изходного списка
         return supportedAssets.stream()
                 .map(asset -> results.get(asset.symbol()))
                 .toList();
@@ -175,7 +177,7 @@ public class CryptoService {
 
             List<CryptoQuote> results = new ArrayList<>();
 
-            // Собираем результаты
+            // Ждем результаты в порядке отправки, сохраняя порядок валют в ответе
             for (Future<CryptoQuote> future : futures) {
                 results.add(future.get());
             }
@@ -203,6 +205,8 @@ public class CryptoService {
     }
 
     public List<CryptoQuote> collectToFile() {
+        // Ручной и плановый (scheduler) сбор используют один флаг, чтобы не выполняться
+        // одновременно
         if (!collecting.compareAndSet(false, true)) {
             throw new RejectedExecutionException(
                     "Collection is already running");
@@ -211,6 +215,7 @@ public class CryptoService {
         try {
             List<CryptoQuote> quotes = getLatestQuotesExecutor();
 
+            // У всей партии одно время сборы для базы и tsv-файла
             Instant collectedAt = Instant.now();
 
             quoteRepository.saveAll(quotes, collectedAt);

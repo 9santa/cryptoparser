@@ -14,6 +14,8 @@ public class ExecutorConfig {
     @Bean(destroyMethod = "shutdown")
     public ExecutorService cryptoExecutor() {
 
+        // Два потока выполняют запросы, а при заполнении очереди новые задачи
+        // отклоняются.
         return new ThreadPoolExecutor(
                 2,
                 2,

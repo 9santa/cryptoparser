@@ -47,6 +47,8 @@ public class QuoteHistoryService {
                 ? Comparator.reverseOrder()
                 : Comparator.naturalOrder();
 
+        // Пропущенные числовые значения остаются в конце при любом направлении
+        // сортировки
         Comparator<StoredQuote> comparator = switch (sort) {
             case "price" -> Comparator.comparing(
                     row -> row.quote().price(),
@@ -68,6 +70,7 @@ public class QuoteHistoryService {
                     "Unknown sort field: " + sort);
         };
 
+        // Дату сбора определеям по UTC. При равных значениях сортируем по ID
         return quoteRepository.findAll()
                 .parallelStream()
                 .filter(row -> symbol == null
