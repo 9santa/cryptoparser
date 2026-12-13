@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+/data/
+/crypto-db.mv.db
+/crypto-db.trace.db
+/target/

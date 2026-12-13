@@ -1,72 +1,145 @@
+# Crypto Parser
 
+Итоговое задание по дисциплине «Теория и практика многопоточности».
 
-## Ускорение при ручном использовании двух потоков vs sync
-➜  ~ curl -sS -o /dev/null \
-  -w 'Sequential: %{time_total}s (HTTP %{http_code})\n' \
-  http://localhost:8080/api/crypto/latest
-Sequential: 1.782221s (HTTP 200)
-➜  ~ curl -sS -o /dev/null \
-  -w 'Parallel: %{time_total}s (HTTP %{http_code})\n' \  
-  http://localhost:8080/api/crypto/latest/parallel
-Parallel: 0.592586s (HTTP 200)
+Вариант №4 — многопоточный парсер курсов криптовалют.
 
+## Описание
 
-## Демонстрация через Executor
-➜  ~ curl -s http://localhost:8080/api/crypto/latest/executor | jq .
-[
-  {
-    "coinId": 1,
-    "name": "Bitcoin",
-    "symbol": "BTC",
-    "currency": "USD",
-    "prcice": 48361.498737862006,
-    "percentChange24h": 1.680946161748,
-    "marketCap": 973029727493.37822106955,
-    "volume24h": 27113199783.5593719482421875,
-    "lastUpdated": "2026-12-09T08:47:05Z"
-  },
-  {
-    "coinId": 1027,
-    "name": "Ethereum",
-    "symbol": "ETH",
-    "currency": "USD",
-    "prcice": 1443.215888651894,
-    "percentChange24h": 0.2446969353,
-    "marketCap": 176487993649.814872182551453887,
-    "volume24h": 9908109297.106779098510742188,
-    "lastUpdated": "2026-12-09T08:47:05Z"
-  },
-  {
-    "coinId": 5426,
-    "name": "Solana",
-    "symbol": "SOL",
-    "currency": "USD",
-    "prcice": 60.44283348590022,
-    "percentChange24h": 1.578768311826,
-    "marketCap": 35894952739.775946804799068324,
-    "volume24h": 2447382121.653615474700927734,
-    "lastUpdated": "2026-12-09T08:47:05Z"
-  },
-  {
-    "coinId": 1839,
-    "name": "BNB",
-    "symbol": "BNB",
-    "currency": "USD",
-    "prcice": 449.8867565029614,
-    "percentChange24h": 0.106078680328,
-    "marketCap": 59164107964.407000296786772,
-    "volume24h": 794322746.334135532379150391,
-    "lastUpdated": "2026-12-09T08:47:05Z"
-  },
-  {
-    "coinId": 52,
-    "name": "XRP",
-    "symbol": "XRP",
-    "currency": "USD",
-    "prcice": 0.7990396269256115,
-    "percentChange24h": 1.19540923338,
-    "marketCap": 50936071264.414524690967179,
-    "volume24h": 1333324204.087247371673583984,
-    "lastUpdated": "2026-12-09T08:47:05Z"
-  }
-]
+REST API для автоматизированного сбора, обработки и хранения котировок криптовалют из CoinMarketCap.
+
+Поддерживаемые криптовалюты: BTC, ETH, SOL, BNB, XRP. Список можно без проблем расширять.
+
+## Технологии
+
+- Java 21
+- Spring Boot
+- Spring MVC
+- Spring WebClient
+- Spring JDBC
+- H2 Database
+- Maven
+- JUnit 5
+- Mockito
+
+## Запуск
+
+Для запуска необходим JDK 21 и доступ в интернет.
+
+```bash
+./mvnw spring-boot:run
+```
+
+Для Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Приложение доступно по адресу http://localhost:8080.
+
+## Проверка приложения
+
+1. Получить информацию о приложении:
+
+```bash
+curl http://localhost:8080/info
+```
+
+2. Получить список поддерживаемых криптовалют:
+
+```bash
+curl http://localhost:8080/api/crypto/assets
+```
+
+3. Проверить работу Thread и Runnable (CoinMarketCap сильно ограничивает API запросы, при ошибке 500 попробуйте еще раз):
+
+```bash
+curl http://localhost:8080/api/crypto/latest/parallel
+```
+
+4. Проверить работу кастомного ExecutorService:
+
+```bash
+curl http://localhost:8080/api/crypto/latest/executor
+```
+
+5. Собрать и сохранить котировки:
+
+```bash
+curl -X POST http://localhost:8080/api/crypto/collect
+```
+
+Тело POST-запроса не требуется. Набор криптовалют определён в приложении.
+
+6. Получить сохранённые результаты:
+
+```bash
+curl http://localhost:8080/api/crypto/answer
+```
+
+7. Получить котировки Bitcoin за конкретную дату:
+
+```bash
+curl 'http://localhost:8080/api/crypto/answer?symbol=BTC&date=2026-12-13'
+```
+
+Укажите дату, за которую приложение уже собрало данные. Даты интерпретируются в UTC.
+
+8. Отсортировать данные по цене:
+
+```bash
+curl 'http://localhost:8080/api/crypto/answer?sort=price&direction=desc'
+```
+
+Доступные параметры сортировки: price, change24h, symbol, collectedAt.
+
+Направление сортировки: asc (по возрастанию) или desc (по убыванию).
+
+## Многопоточность
+
+В проекте реализованы:
+
+- Ручное создание потоков с использованием Thread и Runnable.
+- Кастомный ThreadPoolExecutor с ограниченной очередью задач.
+- Получение результатов выполнения задач через Future.
+- Потокобезопасная структура ConcurrentHashMap.
+- Паттерн Producer–Consumer с использованием BlockingQueue.
+- Фоновый daemon-поток записи и логирования.
+- Управление видимостью данных с использованием volatile.
+- Синхронизация критических секций через synchronized.
+- Предотвращение одновременного запуска задач сбора через AtomicBoolean.
+- Автоматический сбор котировок через @Scheduled.
+- Параллельная фильтрация и сортировка результатов через Parallel Stream API.
+
+## Планировщик
+
+Первый автоматический сбор выполняется через 30 секунд после инициализации задачи планировщика. Последующие сборы запускаются через 5 минут после завершения предыдущего.
+
+Настройки планировщика находятся в application.properties.
+
+## Хранение данных
+
+Данные сохраняются:
+
+- во встроенной файловой базе данных H2: crypto-db.mv.db;
+- в TSV-файле: data/quotes.tsv.
+
+База данных автоматически инициализируется при запуске приложения. Данные сохраняются между перезапусками.
+
+## Тестирование
+
+```bash
+./mvnw clean test
+```
+
+Unit-тесты проверяют фильтрацию, сортировку и обработку некорректных параметров. Интеграционный тест проверяет запуск Spring Context и сохранение данных в H2.
+
+## Ограничения
+
+История котировок формируется с момента запуска приложения. Исторические данные за предыдущие периоды не загружаются.
+
+Доступность актуальных котировок зависит от внешнего API CoinMarketCap и его ограничений на количество запросов.
+
+Источник данных и набор поддерживаемых криптовалют фиксированы.
+
