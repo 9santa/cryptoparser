@@ -16,10 +16,14 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class CryptoService {
+
+    private final AtomicBoolean collecting = new AtomicBoolean(false);
 
     private final List<CryptoAsset> supportedAssets = List.of(
             new CryptoAsset("Bitcoin", "BTC", "bitcoin"),
@@ -193,10 +197,19 @@ public class CryptoService {
     }
 
     public List<CryptoQuote> collectToFile() {
-        List<CryptoQuote> quotes = getLatestQuotesExecutor();
+        if (!collecting.compareAndSet(false, true)) {
+            throw new RejectedExecutionException(
+                    "Collection is already running");
+        }
 
-        quoteFileWriter.saveAll(quotes);
+        try {
+            List<CryptoQuote> quotes = getLatestQuotesExecutor();
 
-        return quotes;
+            quoteFileWriter.saveAll(quotes);
+
+            return quotes;
+        } finally {
+            collecting.set(false);
+        }
     }
 }
