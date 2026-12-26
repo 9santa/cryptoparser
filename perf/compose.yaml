@@ -13,3 +13,9 @@ services:
     volumes:
       - ./provisioning:/etc/grafana/provisioning:ro
       - ./dashboards:/var/lib/grafana/dashboards:ro
+  jaeger:
+    image: jaegertracing/jaeger:2.5.0
+    profiles: ["trace"]
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4318:4318"

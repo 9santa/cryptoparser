@@ -43,3 +43,4 @@ gc-before.log.0
 heap-before.hprof
 heap-before.hprof.hwcache/
 threads-before.txt
+gc-after.log
