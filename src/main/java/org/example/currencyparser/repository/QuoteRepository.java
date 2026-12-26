@@ -8,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Locale;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -65,9 +67,20 @@ public class QuoteRepository {
     }
 
     public List<StoredQuote> findAll() {
-        return jdbcTemplate.query(
-                "SELECT * FROM crypto_quotes",
-                (rs, rowNum) -> {
+        return read("SELECT * FROM crypto_quotes");
+    }
+
+    public List<StoredQuote> findDay(String symbol, LocalDate day) {
+        // Stored tickers are uppercase. Keep indexed columns free of functions.
+        OffsetDateTime start = day.atStartOfDay().atOffset(ZoneOffset.UTC);
+        return read("""
+                SELECT * FROM crypto_quotes
+                WHERE coin_symbol = ? AND collected_at >= ? AND collected_at < ?
+                """, symbol.toUpperCase(Locale.ROOT), start, start.plusDays(1));
+    }
+
+    private List<StoredQuote> read(String sql, Object... args) {
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
 
                     OffsetDateTime lastUpdated = rs.getObject(
                             "last_updated",
@@ -92,6 +105,6 @@ public class QuoteRepository {
                             rs.getObject(
                                     "collected_at",
                                     OffsetDateTime.class).toInstant());
-                });
+                }, args);
     }
 }

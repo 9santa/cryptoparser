@@ -50,8 +50,12 @@ public class CoinMarketCapClient {
 
     private CryptoQuote loadQuote(CryptoAsset asset) {
 
+        return parse(asset, download(asset));
+    }
+
+    private CmcResponse download(CryptoAsset asset) {
         // Запрос выполняется синхронно и ждет ответа не больше 10 секунд
-        CmcResponse response = webClient.get()
+        return webClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/public-api/v3/cryptocurrency/quotes/latest")
                         .queryParam("slug", asset.slug())
@@ -61,6 +65,9 @@ public class CoinMarketCapClient {
                 .bodyToMono(CmcResponse.class)
                 .block(Duration.ofSeconds(10));
 
+    }
+
+    private CryptoQuote parse(CryptoAsset asset, CmcResponse response) {
         if (response == null || response.data() == null) {
             throw new IllegalStateException("Empty CoinMarketCap response");
         }

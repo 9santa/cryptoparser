@@ -70,6 +70,13 @@ public class QuoteHistoryService {
                     "Unknown sort field: " + sort);
         };
 
+        // For a selective daily request, avoid materializing unrelated rows
+        // and scheduling parallel work on a small result.
+        if (symbol != null && date != null) {
+            var rows = quoteRepository.findDay(symbol, date);
+            return rows.stream().sorted(comparator.thenComparingLong(StoredQuote::id)).toList();
+        }
+
         // Дату сбора определеям по UTC. При равных значениях сортируем по ID
         return quoteRepository.findAll()
                 .parallelStream()

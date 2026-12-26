@@ -14,3 +14,6 @@ CREATE TABLE IF NOT EXISTS crypto_quotes (
     last_updated TIMESTAMP(9) WITH TIME ZONE,
     collected_at TIMESTAMP(9) WITH TIME ZONE NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_quotes_symbol_time
+    ON crypto_quotes (coin_symbol, collected_at);
