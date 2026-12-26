@@ -36,7 +36,7 @@
         "defaults": {
           "unit": "reqps"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -67,7 +67,7 @@
         "defaults": {
           "unit": "s"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -98,7 +98,7 @@
         "defaults": {
           "unit": "short"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -129,7 +129,7 @@
         "defaults": {
           "unit": "short"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -160,7 +160,7 @@
         "defaults": {
           "unit": "s"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -191,7 +191,7 @@
         "defaults": {
           "unit": "bytes"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -222,7 +222,7 @@
         "defaults": {
           "unit": "ops"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -253,7 +253,7 @@
         "defaults": {
           "unit": "percentunit"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -284,7 +284,7 @@
         "defaults": {
           "unit": "reqps"
         },
-        "overrides": {}
+        "overrides": []
       }
     },
     {
@@ -315,7 +315,7 @@
         "defaults": {
           "unit": "short"
         },
-        "overrides": {}
+        "overrides": []
       }
     }
   ]
