@@ -36,3 +36,10 @@ build/
 /crypto-db.mv.db
 /crypto-db.trace.db
 /target/
+
+### Performance logs & dumps ###
+gc-before.log
+gc-before.log.0
+heap-before.hprof
+heap-before.hprof.hwcache/
+threads-before.txt
