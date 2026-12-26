@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.time.Instant;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
@@ -26,12 +28,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class CryptoService {
 
     private final QuoteRepository quoteRepository;
+    private final Counter savedRows;
 
     private final AtomicBoolean collecting = new AtomicBoolean(false);
 
     private final List<CryptoAsset> supportedAssets = List.of(
             new CryptoAsset("Bitcoin", "BTC", "bitcoin"),
-            new CryptoAsset("Ethereum", "ETC", "ethereum"),
+            new CryptoAsset("Ethereum", "ETH", "ethereum"),
             new CryptoAsset("Solana", "SOL", "solana"),
             new CryptoAsset("BNB", "BNB", "bnb"),
             new CryptoAsset("XRP", "XRP", "xrp"));
@@ -44,7 +47,9 @@ public class CryptoService {
             CoinMarketCapClient coinMarketCapClient,
             @Qualifier("cryptoExecutor") ExecutorService executor,
             QuoteFileWriter quoteFileWriter,
-            QuoteRepository quoteRepository) {
+            QuoteRepository quoteRepository,
+            MeterRegistry registry) {
+        this.savedRows = registry.counter("crypto.db.rows");
         this.coinMarketCapClient = coinMarketCapClient;
         this.executor = executor;
         this.quoteFileWriter = quoteFileWriter;
@@ -219,6 +224,8 @@ public class CryptoService {
             Instant collectedAt = Instant.now();
 
             quoteRepository.saveAll(quotes, collectedAt);
+            // saveAll is a transactional call through a separate Spring bean.
+            savedRows.increment(quotes.size());
             quoteFileWriter.saveAll(quotes, collectedAt);
 
             return quotes;

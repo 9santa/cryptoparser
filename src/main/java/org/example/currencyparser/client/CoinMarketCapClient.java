@@ -8,19 +8,47 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.time.Duration;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 @Component
 public class CoinMarketCapClient {
 
     private final WebClient webClient;
 
-    public CoinMarketCapClient(WebClient.Builder builder) {
+    private final MeterRegistry registry;
+    private final Timer success;
+    private final Timer failure;
+
+    public CoinMarketCapClient(WebClient.Builder builder, MeterRegistry registry) {
+        this.registry = registry;
+        this.success = timer(registry, "success");
+        this.failure = timer(registry, "error");
         this.webClient = builder
                 .baseUrl("https://pro-api.coinmarketcap.com")
                 .build();
     }
 
+    private static Timer timer(MeterRegistry registry, String result) {
+        return Timer.builder("crypto.fetch")
+                .tag("result", result)
+                .publishPercentileHistogram()
+                .register(registry);
+    }
+
     public CryptoQuote fetchQuote(CryptoAsset asset) {
+        Timer.Sample sample = Timer.start(registry);
+        Timer outcome = failure;
+        try {
+            CryptoQuote quote = loadQuote(asset);
+            outcome = success;
+            return quote;
+        } finally {
+            sample.stop(outcome);
+        }
+    }
+
+    private CryptoQuote loadQuote(CryptoAsset asset) {
 
         // Запрос выполняется синхронно и ждет ответа не больше 10 секунд
         CmcResponse response = webClient.get()
@@ -34,7 +62,7 @@ public class CoinMarketCapClient {
                 .block(Duration.ofSeconds(10));
 
         if (response == null || response.data() == null) {
-            throw new IllegalStateException("Empty CoinMarketCap reposponse");
+            throw new IllegalStateException("Empty CoinMarketCap response");
         }
 
         // CoinMarketCap передает собственный код ошибки в теле ответа
